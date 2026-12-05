@@ -1,0 +1,81 @@
+{
+  "formulaVersion": 1,
+  "vectors": [
+    {
+      "name": "checkout incident comparison",
+      "raw": { "requests": "24000", "currentRateBps": "840", "rollbackRateBps": "200", "targetedMitigationRateBps": "1000" },
+      "expected": {
+        "valid": true,
+        "inputs": { "requests": 24000, "currentRateBps": 840, "rollbackRateBps": 200, "targetedMitigationRateBps": 1000 },
+        "results": {
+          "currentEstimatedFailures": 2016,
+          "rollback": { "estimatedFailures": 480, "avoidedFailures": 1536 },
+          "targetedMitigation": { "estimatedFailures": 2400, "avoidedFailures": -384 }
+        }
+      }
+    },
+    {
+      "name": "zero requests",
+      "raw": { "requests": "0", "currentRateBps": "10000", "rollbackRateBps": "0", "targetedMitigationRateBps": "5000" },
+      "expected": {
+        "valid": true,
+        "inputs": { "requests": 0, "currentRateBps": 10000, "rollbackRateBps": 0, "targetedMitigationRateBps": 5000 },
+        "results": {
+          "currentEstimatedFailures": 0,
+          "rollback": { "estimatedFailures": 0, "avoidedFailures": 0 },
+          "targetedMitigation": { "estimatedFailures": 0, "avoidedFailures": 0 }
+        }
+      }
+    },
+    {
+      "name": "maximum requests and rate",
+      "raw": { "requests": "1000000000", "currentRateBps": "10000", "rollbackRateBps": "0", "targetedMitigationRateBps": "10000" },
+      "expected": {
+        "valid": true,
+        "inputs": { "requests": 1000000000, "currentRateBps": 10000, "rollbackRateBps": 0, "targetedMitigationRateBps": 10000 },
+        "results": {
+          "currentEstimatedFailures": 1000000000,
+          "rollback": { "estimatedFailures": 0, "avoidedFailures": 1000000000 },
+          "targetedMitigation": { "estimatedFailures": 1000000000, "avoidedFailures": 0 }
+        }
+      }
+    },
+    {
+      "name": "half-up threshold and leading zeroes",
+      "raw": { "requests": "00000000000000000000000000000001", "currentRateBps": "04999", "rollbackRateBps": "5000", "targetedMitigationRateBps": "5001" },
+      "expected": {
+        "valid": true,
+        "inputs": { "requests": 1, "currentRateBps": 4999, "rollbackRateBps": 5000, "targetedMitigationRateBps": 5001 },
+        "results": {
+          "currentEstimatedFailures": 0,
+          "rollback": { "estimatedFailures": 1, "avoidedFailures": -1 },
+          "targetedMitigation": { "estimatedFailures": 1, "avoidedFailures": -1 }
+        }
+      }
+    },
+    {
+      "name": "incomplete and malformed inputs",
+      "raw": { "requests": "", "currentRateBps": "1e", "rollbackRateBps": "2.5", "targetedMitigationRateBps": " 15" },
+      "invalidWireInputs": { "requests": "", "currentRateBps": "1e", "rollbackRateBps": 2.5, "targetedMitigationRateBps": " 15" },
+      "expected": { "valid": false, "invalidFields": ["requests", "currentRateBps", "rollbackRateBps", "targetedMitigationRateBps"] }
+    },
+    {
+      "name": "out of range integers",
+      "raw": { "requests": "1000000001", "currentRateBps": "0", "rollbackRateBps": "10001", "targetedMitigationRateBps": "-1" },
+      "invalidWireInputs": { "requests": 1000000001, "currentRateBps": 0, "rollbackRateBps": 10001, "targetedMitigationRateBps": -1 },
+      "expected": { "valid": false, "invalidFields": ["requests", "rollbackRateBps", "targetedMitigationRateBps"] }
+    },
+    {
+      "name": "non-ASCII digits, line breaks, and explicit signs",
+      "raw": { "requests": "１２３", "currentRateBps": "480\n", "rollbackRateBps": "+20", "targetedMitigationRateBps": "0" },
+      "invalidWireInputs": { "requests": "１２３", "currentRateBps": "480\n", "rollbackRateBps": "+20", "targetedMitigationRateBps": 0 },
+      "expected": { "valid": false, "invalidFields": ["requests", "currentRateBps", "rollbackRateBps"] }
+    },
+    {
+      "name": "raw input exceeds 32 characters",
+      "raw": { "requests": "000000000000000000000000000000001", "currentRateBps": "0", "rollbackRateBps": "0", "targetedMitigationRateBps": "0" },
+      "invalidWireInputs": { "requests": "000000000000000000000000000000001", "currentRateBps": 0, "rollbackRateBps": 0, "targetedMitigationRateBps": 0 },
+      "expected": { "valid": false, "invalidFields": ["requests"] }
+    }
+  ]
+}

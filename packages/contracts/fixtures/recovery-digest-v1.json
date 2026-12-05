@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "sourceIds": ["8b468960-0678-4aa1-90dc-f80ed4d07824"],
+  "vectors": [
+    { "stage": null, "unmetPrerequisites": ["objective"], "reviewRequired": true, "expected": "review_context" },
+    { "stage": "submitted", "unmetPrerequisites": ["objective"], "reviewRequired": true, "expected": "view_submission" },
+    { "stage": "review", "unmetPrerequisites": ["risks", "objective"], "reviewRequired": true, "expected": "objective" },
+    { "stage": "review", "unmetPrerequisites": [], "reviewRequired": true, "expected": "recheck" },
+    { "stage": "collect", "unmetPrerequisites": [], "reviewRequired": false, "expected": "continue_analyze" },
+    { "stage": "analyze", "unmetPrerequisites": [], "reviewRequired": false, "expected": "continue_compare" },
+    { "stage": "compare", "unmetPrerequisites": [], "reviewRequired": false, "expected": "continue_decide" },
+    { "stage": "decide", "unmetPrerequisites": [], "reviewRequired": false, "expected": "continue_review" },
+    { "stage": "review", "unmetPrerequisites": [], "reviewRequired": false, "expected": "confirm_submission" }
+  ]
+}

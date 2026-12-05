@@ -1,0 +1,14 @@
+{
+  "files": {
+    "includes": ["apps/**", "packages/**", "!**/dist", "!**/node_modules"]
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true
+    }
+  }
+}

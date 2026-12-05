@@ -1,0 +1,60 @@
+
+# Private RelayDesk development blueprint
+/docs/blueprint/
+/AGENTS.md
+
+# Private Codex configuration and agents
+/.codex/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+.pnpm-store/
+.venv/
+venv/
+
+# Build outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Testing artifacts
+playwright-report/
+test-results/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# macOS
+.DS_Store
+
+# IDE settings
+.vscode/
+.idea/
+
+# Private development instructions
+**/AGENTS.md
+/.codex/
+/docs/blueprint/
+.agents/
+
+# Cloud credentials and private keys
+.aws/
+*.pem
+*.key
+
+# Database backups and generated artifacts
+*.dump
+/.artifacts/
