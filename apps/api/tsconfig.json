@@ -1,0 +1,9 @@
+{
+  "extends": "@relaydesk/config/tsconfig/base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["src", "test", "integration", "command-integration", "identity-integration", "sync-integration"]
+}

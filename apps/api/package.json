@@ -1,0 +1,30 @@
+{
+  "name": "@relaydesk/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "dev": "pnpm run build && pnpm run start",
+    "start": "node dist/server.js",
+    "migrate": "node dist/db/migrate-cli.js",
+    "seed": "node dist/domain/seed-cli.js",
+    "retention": "node dist/sync/retention-cli.js",
+    "test": "vitest run --dir test --maxWorkers=1",
+    "test:db": "vitest run --dir integration --maxWorkers=1",
+    "test:commands": "vitest run --dir command-integration --maxWorkers=1",
+    "test:identity": "vitest run --dir identity-integration --maxWorkers=1"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "2.0.2",
+    "@relaydesk/contracts": "workspace:*",
+    "fastify": "5.6.2",
+    "pg": "8.16.3",
+    "zod": "4.1.13"
+  },
+  "devDependencies": {
+    "@relaydesk/config": "workspace:*",
+    "@types/pg": "8.15.6"
+  }
+}
