@@ -1,0 +1,21 @@
+.reviewer-text,
+.reviewer-details dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reviewer-details dt {
+  font-weight: 600;
+}
+
+.reviewer-details dd:not(:last-child) {
+  margin-block-end: 0.75rem;
+}
+
+.reviewer-entry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  overflow-wrap: anywhere;
+}

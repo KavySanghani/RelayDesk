@@ -1,0 +1,110 @@
+.frame:has(.studio-shell),
+body:has(.studio-shell) .site-header .frame {
+  width: min(100% - 2.5rem, 87rem);
+}
+
+.main:has(.studio-shell) { padding-block-start: clamp(1.25rem, 3vw, 2.5rem); }
+
+.studio-shell {
+  margin-block-start: 1.5rem;
+}
+
+.studio-heading {
+  margin-block: 1.5rem 1.25rem;
+}
+
+.studio-heading p {
+  color: #475569;
+  font-weight: 600;
+}
+
+.studio-heading h1 {
+  margin-block-end: 0;
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.studio-panels {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 0.25rem;
+  margin-block-end: 0.25rem;
+}
+
+.studio-panels button {
+  min-height: 2.75rem;
+  padding-inline: 0.8rem;
+  border-radius: 0.55rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
+}
+
+.studio-panels button[aria-pressed="true"] {
+  color: #3730a3;
+  background: #e8e7ff;
+}
+
+.studio-panels button:hover {
+  background: #eef2ff;
+}
+
+.studio-inspector {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.studio-notes:not([hidden]) {
+  display: grid;
+  gap: 1rem;
+}
+
+.studio-save {
+  display: block;
+  margin-block-end: 0.5rem;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.studio-save-error {
+  margin-block-end: 1rem;
+}
+
+.studio-data-warning {
+  display: block;
+  margin-block: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #f0d19c;
+  border-radius: 0.65rem;
+  color: #78350f;
+  background: #fffbeb;
+}
+
+@media (min-width: 48rem) {
+  .studio-grid {
+    grid-template-columns: minmax(0, 1fr) 15.5rem;
+  }
+
+  .studio-panels {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 68.75rem) {
+  .studio-grid {
+    grid-template-columns: 13.75rem minmax(0, 1fr) 18.75rem;
+    gap: 1.5rem;
+  }
+
+  .studio-panels {
+    display: grid;
+    grid-column: auto;
+  }
+}

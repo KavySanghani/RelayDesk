@@ -1,0 +1,68 @@
+.decision-panel,
+.decision-fields,
+.decision-preview,
+.decision-preview-details {
+  display: grid;
+  gap: 0.875rem;
+  min-inline-size: 0;
+}
+
+.decision-panel h2,
+.decision-preview h2 {
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.decision-field {
+  display: grid;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.decision-field :is(select, textarea) {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  color: #182339;
+  background: #fff;
+  border: 1px solid #8795aa;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.decision-field textarea {
+  resize: vertical;
+}
+
+.decision-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+}
+
+.decision-check input {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.decision-preview {
+  overflow-wrap: anywhere;
+}
+
+.decision-preview h3,
+.decision-preview-details dt {
+  font-weight: 650;
+}
+
+.decision-preview-notice {
+  padding: 0.75rem;
+  color: #78350f;
+  background: #fffbeb;
+  border: 1px solid #f0d19c;
+  border-radius: 0.5rem;
+}

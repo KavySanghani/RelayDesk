@@ -1,0 +1,47 @@
+.conflict-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.conflict-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 0.65rem;
+  border-block-end: 1px solid #e2e8f0;
+}
+
+.main:has(.conflict-screen) {
+  width: min(100% - 2.5rem, 72rem);
+}
+
+.conflict-copies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.85rem;
+}
+
+.conflict-copies section {
+  align-content: start;
+  min-width: 0;
+}
+
+.conflict-copies pre {
+  overflow: auto;
+  max-block-size: 24rem;
+  font-family: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.conflict-actions [aria-pressed="true"] {
+  color: #312e81;
+  background: #e8e7ff;
+}

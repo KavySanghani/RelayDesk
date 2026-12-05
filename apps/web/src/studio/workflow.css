@@ -1,0 +1,48 @@
+.workflow-stepper {
+  grid-column: 1 / -1;
+}
+
+.workflow-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.35rem;
+}
+
+.workflow-steps :is(button, span) {
+  display: grid;
+  min-height: 2.75rem;
+  width: 100%;
+  place-items: center;
+  padding-inline: 0.5rem;
+  border: 1px solid #dbe2ee;
+  border-radius: 0.55rem;
+  color: #36455d;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.workflow-steps [aria-current="step"] {
+  border-color: #c7c8fc;
+  color: #312e81;
+  background: #eae9fe;
+}
+
+.workflow-steps button:not(:disabled):hover {
+  background: #eef2ff;
+}
+
+.workflow-steps button:disabled {
+  color: #596982;
+  cursor: default;
+}
+
+.workflow-requirements {
+  margin-block-start: 0.75rem;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.workflow-requirements ul {
+  margin-inline-start: 1.25rem;
+  list-style: disc;
+}
