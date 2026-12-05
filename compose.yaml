@@ -1,0 +1,167 @@
+name: relaydesk
+
+x-logging: &bounded-logs
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "2"
+
+x-api-build: &api-build
+  context: .
+  dockerfile: infra/docker/javascript.Dockerfile
+  target: api
+
+x-database-env: &database-env
+  # Disposable local fixture. Deployment must provide its own connection configuration.
+  DATABASE_URL: postgresql://relaydesk:relaydesk-local-test-only@postgres:5432/relaydesk
+
+services:
+  ingress:
+    build:
+      context: .
+      dockerfile: infra/docker/javascript.Dockerfile
+      target: ingress
+    ports:
+      - target: 8080
+        published: "${RELAYDESK_PORT:-8080}"
+        host_ip: 127.0.0.1
+        protocol: tcp
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      ingress: {}
+      app:
+        ipv4_address: ${RELAYDESK_INGRESS_IP:-10.87.240.10}
+    logging: *bounded-logs
+
+  api:
+    build: *api-build
+    image: ${COMPOSE_PROJECT_NAME:-relaydesk}-api:local
+    init: true
+    environment:
+      <<: *database-env
+      HOST: 0.0.0.0
+      PORT: "3000"
+      AUTH_ORIGIN: http://127.0.0.1:${RELAYDESK_PORT:-8080}
+      ALLOW_INSECURE_LOOPBACK: "true"
+      RELAYDESK_LOCAL_SIGNING_FILE: /var/lib/relaydesk/signing/sync.key
+      REDIS_URL: redis://redis:6379
+      REDIS_NAMESPACE: relaydesk:local
+      INTELLIGENCE_URL: http://intelligence:8000
+      INTELLIGENCE_SHARED_SECRET: ${RELAYDESK_LOCAL_INTELLIGENCE_KEY:-relaydesk-local-private-compute-fixture}
+      TRUSTED_INGRESS_IP: ${RELAYDESK_INGRESS_IP:-10.87.240.10}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --eval
+        - 'fetch("http://127.0.0.1:3000/api/v1/health/ready", {signal: AbortSignal.timeout(2000)}).then((response) => { if (!response.ok) process.exitCode = 1; }).catch(() => { process.exitCode = 1; });'
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - app
+      - data
+    volumes:
+      - signing-data:/var/lib/relaydesk/signing
+    logging: *bounded-logs
+
+  migrate:
+    image: ${COMPOSE_PROJECT_NAME:-relaydesk}-api:local
+    pull_policy: never
+    command: ["node", "apps/api/dist/db/migrate-cli.js"]
+    environment: *database-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - data
+    logging: *bounded-logs
+
+  db-test:
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: infra/docker/javascript.Dockerfile
+      target: api-integration
+    environment:
+      <<: *database-env
+      RELAYDESK_DB_TEST_PROJECT: ${COMPOSE_PROJECT_NAME:-relaydesk}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - data
+      - app
+    logging: *bounded-logs
+
+  postgres:
+    image: postgres:17.6-bookworm
+    environment:
+      POSTGRES_USER: relaydesk
+      POSTGRES_PASSWORD: relaydesk-local-test-only
+      POSTGRES_DB: relaydesk
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+      - data
+    logging: *bounded-logs
+
+  redis:
+    image: redis:7.4.5-bookworm
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    user: redis
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - data
+    logging: *bounded-logs
+
+  intelligence:
+    build:
+      context: .
+      dockerfile: infra/docker/intelligence.Dockerfile
+    init: true
+    environment:
+      INTELLIGENCE_SHARED_SECRET: ${RELAYDESK_LOCAL_INTELLIGENCE_KEY:-relaydesk-local-private-compute-fixture}
+    healthcheck:
+      test: ["CMD", "/opt/venv/bin/python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - data
+    logging: *bounded-logs
+
+volumes:
+  signing-data:
+  postgres-data:
+
+networks:
+  ingress:
+  app:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${RELAYDESK_APP_SUBNET:-10.87.240.0/24}
+  data:
+    internal: true

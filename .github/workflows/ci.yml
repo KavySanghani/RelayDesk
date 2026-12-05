@@ -1,0 +1,45 @@
+name: Foundation checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6.0.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/setup-python@v6.0.0
+        with:
+          python-version: "3.13.5"
+      - name: Enable pinned pnpm
+        run: corepack enable
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          python -m venv .venv
+          .venv/bin/python -m pip install -c services/intelligence/constraints.txt -r services/intelligence/requirements-dev.in
+      - name: Verify foundation
+        run: |
+          pnpm lint
+          pnpm build
+          pnpm typecheck
+          pnpm test
+          pnpm test:python
+      - name: Check isolated release commands
+        run: |
+          bash -n scripts/verify-release.sh
+          bash -n scripts/verify-release-load.sh
+          node --check scripts/verify-release-browser.mjs
+          node --check scripts/verify-release-restore.mjs
+          node --check scripts/verify-release-load-fixtures.mjs
+          node --check scripts/verify-release-load.k6.js
