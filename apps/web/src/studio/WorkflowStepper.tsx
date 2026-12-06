@@ -51,6 +51,7 @@ export function WorkflowStepper({ workflow, workspace, dataset, disabled, busy, 
 
   return (
     <section className="card workflow-stepper" id="workflow" tabIndex={-1} aria-label="Investigation workflow">
+      <div className="workflow-intro"><h2>Investigation progress</h2>{stage && <span>Step {current + 1} of {steps.length}</span>}</div>
       <ol className="workflow-steps">
         {steps.map((step, index) => {
           const active = current === index;

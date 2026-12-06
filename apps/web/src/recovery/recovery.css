@@ -48,3 +48,12 @@
   .resume-previews { grid-template-columns: minmax(0, 1fr); }
   .resume-footer > a { margin-inline-start: 0; }
 }
+
+.resume-next { background: #eaf4ed; color: #16352b; }
+.resume-source { border-color: #bcd7c9; color: #245944; background: #f1f8f3; }
+.resume-saved, .resume-technical { border-block-start: 1px solid #dce5df; padding-block-start: .55rem; }
+.resume-capsule summary { min-height: 2.75rem; padding-block: .6rem; cursor: pointer; font-weight: 620; }
+.resume-inspector-link { justify-self: start; font-size: .9rem; font-weight: 620; }
+.recovery-scores > div { background: #ecf5ef; color: #28523f; }
+.recovery-scores strong { color: #175744; }
+.recovery-inspector summary { color: #175744; min-height: 2.75rem; padding-block: .65rem; }

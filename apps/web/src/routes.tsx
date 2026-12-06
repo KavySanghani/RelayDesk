@@ -1,4 +1,4 @@
-import { Link, Outlet, type RouteObject } from "react-router";
+import { Link, Outlet, useLocation, type RouteObject } from "react-router";
 import {
   AccountForm, AccountRouteError, AccountSettings, authenticationAction, logoutAction, sessionLoader, SignedInLayout,
 } from "./auth/accounts";
@@ -8,6 +8,7 @@ import { ReviewerScreen } from "./reviewers/ReviewerScreen";
 import { studioLoader } from "./studio/studio-loader";
 import { SyncCenter } from "./sync/SyncCenter";
 import { ConflictDetails, conflictDetailsLoader, ConflictList, conflictListLoader } from "./sync/conflicts";
+import { DemoGuide } from "./workspaces/DemoGuide";
 import {
   newWorkspaceAction, WorkspaceScreen, workspaceLoader, workspacesLoader, WorkspacesScreen,
   workspaceStatusAction,
@@ -18,19 +19,21 @@ const paths = {
 } as const;
 
 function Layout() {
+  const { pathname } = useLocation();
+  const wide = pathname === "/" || pathname === "/demo" || pathname.startsWith("/app");
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
       <header className="site-header">
-        <div className="frame">
+        <div className={`frame${wide ? " frame-wide" : ""}`}>
           <Link className="wordmark" to={paths.home}>
-            RelayDesk
+            <span className="brand-mark" aria-hidden="true">↗</span>RelayDesk
           </Link>
         </div>
       </header>
-      <main className="frame main" id="main" tabIndex={-1}>
+      <main className={`frame main${wide ? " frame-wide" : ""}${pathname === "/" ? " home-main" : ""}`} id="main" tabIndex={-1}>
         <Outlet />
       </main>
     </>
@@ -40,17 +43,40 @@ function Layout() {
 function Home() {
   return (
     <>
-      <section className="landing">
-        <h1>Checkout reliability investigations</h1>
-        <p>Open a workspace to document an investigation using a synthetic checkout incident.</p>
-        <nav aria-label="Account">
-          <Link className="button" to="/login">Sign in</Link>
-          <Link className="button button-secondary" to="/register">Create account</Link>
-        </nav>
+      <section className="landing landing-hero">
+        <div className="landing-copy">
+          <h1>Pick up right<br className="desktop-break" /> where you <em>left off.</em></h1>
+          <p>Keep your charts, notes and unfinished decisions together. Recover your work after an interruption, even offline, and continue on another device once your changes sync.</p>
+          <nav aria-label="Account">
+            <Link className="button" to="/login">Sign in</Link>
+            <Link className="button button-secondary" to="/register">Create account</Link>
+            <Link className="landing-demo" to="/demo">Try live demo <span aria-hidden="true">↗</span></Link>
+          </nav>
+        </div>
+        <div className="continuity-story">
+          <h2>How your work follows you</h2>
+          <ol>
+            <li><strong>Save as you work</strong><span>Your prepared browser keeps a local copy.</span></li>
+            <li><strong>Recover after a refresh</strong><span>Open the workspace to pick up your draft.</span></li>
+            <li><strong>Continue on another device</strong><span>Sign in again after your changes sync.</span></li>
+          </ol>
+        </div>
       </section>
-      <ReadinessPanel />
+      <details className="connection-details"><summary>Connection details</summary><ReadinessPanel /></details>
     </>
   );
+}
+
+function Demo() {
+  return <section className="card stack demo-page">
+    <h1>Try the live recovery demo</h1>
+    <p>Use a synthetic checkout incident to try what happens when work is interrupted.</p>
+    <div className="action-row">
+      <Link className="button" to="/login?demo=1">Sign in to try it</Link>
+      <Link className="button button-secondary" to="/register?demo=1">Create an account</Link>
+    </div>
+    <DemoGuide />
+  </section>;
 }
 
 function NotFound() {
@@ -68,6 +94,7 @@ export const routes = [
     element: <Layout />,
     children: [
       { index: true, element: <Home /> },
+      { path: "demo", element: <Demo /> },
       { path: "login", element: <AccountForm mode="login" />, action: authenticationAction("login") },
       { path: "register", element: <AccountForm mode="register" />, action: authenticationAction("register") },
       { path: "review/:workspaceId", element: <ReviewerScreen /> },

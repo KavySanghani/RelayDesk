@@ -27,17 +27,17 @@ export function RecoveryInspector({ report, checking, failed }: {
         <>
           <p className="quiet">Last verified on this device <time dateTime={new Date(report.savedAt).toISOString()}>{new Date(report.savedAt).toLocaleString()}</time></p>
           <div className="recovery-scores">
-            <div><span>Exact</span><strong>{ratio(report.counts.exact, report.counts.eligible)}</strong></div>
-            <div><span>Exact or adapted</span><strong>{ratio(report.counts.exact + report.counts.adapted, report.counts.eligible)}</strong></div>
+            <div><span>Restored exactly</span><strong>{ratio(report.counts.exact, report.counts.eligible)}</strong></div>
+            <div><span>Restored including view adjustments</span><strong>{ratio(report.counts.exact + report.counts.adapted, report.counts.eligible)}</strong></div>
           </div>
+          <details>
+            <summary>Field readback</summary>
+            <p>These checks compare saved values with what the Studio actually displays. Pending and failed checks count toward the total. Blocked and skipped checks are listed separately.</p>
           <ul className="recovery-counts" aria-label="Recovery outcomes">
             {Object.entries(labels).map(([key, label]) => (
               <li key={key} data-result={key}>{label} <strong>{report.counts[key as keyof typeof labels]}</strong></li>
             ))}
           </ul>
-          <details>
-            <summary>Field readback</summary>
-            <p>Exact and adapted fields were checked in the rendered Studio. Pending and failed fields count toward the total. Blocked and inapplicable fields are listed separately.</p>
             {Object.entries(groups).map(([key, label]) => {
               const fields = report.fields.filter((field) => field.key.startsWith(`${key}.`));
               if (!fields.length) return null;

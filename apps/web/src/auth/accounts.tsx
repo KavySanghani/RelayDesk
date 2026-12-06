@@ -1,7 +1,7 @@
 import { uuidSchema } from "@relaydesk/contracts";
 import { useEffect, useState } from "react";
 import {
-  Form, isRouteErrorResponse, Link, Outlet, redirect, useActionData, useLoaderData,
+  Form, isRouteErrorResponse, Link, NavLink, Outlet, redirect, useActionData, useLoaderData, useSearchParams,
   useNavigation, useRevalidator, useRouteError, useRouteLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs,
 } from "react-router";
 import { ApiRequestError, relayApi } from "../api/client";
@@ -46,7 +46,7 @@ export function authenticationAction(mode: AuthMode) {
     try {
       await reconcilePendingSignOut(request.signal).catch(() => false);
       await relayApi.authenticate(mode, { email, password }, request.signal);
-      return redirect("/app");
+      return redirect(form.get("demo") === "1" ? "/app?demo=1" : "/app");
     } catch (error) {
       if (error instanceof ApiRequestError) {
         if (error.status === 429) return { message: "Too many attempts. Try again shortly." };
@@ -140,6 +140,8 @@ function PendingSignOutNotice() {
 }
 
 export function AccountForm({ mode }: { mode: AuthMode }) {
+  const [search] = useSearchParams();
+  const demo = search.get("demo") === "1";
   const navigation = useNavigation();
   const result = useActionData<{ message: string }>();
   const registering = mode === "register";
@@ -150,6 +152,7 @@ export function AccountForm({ mode }: { mode: AuthMode }) {
       <h1>{registering ? "Create account" : "Sign in"}</h1>
       <PendingSignOutNotice />
       <Form className="card stack" method="post">
+        {demo && <input type="hidden" name="demo" value="1" />}
         <label>
           Email
           <input autoComplete="email" maxLength={320} name="email" required type="email" />
@@ -172,8 +175,8 @@ export function AccountForm({ mode }: { mode: AuthMode }) {
         </button>
       </Form>
       <p className="account-switch">
-        {registering ? <Link to="/login">Sign in to an existing account</Link> : (
-          <Link to="/register">Create an account</Link>
+        {registering ? <Link to={demo ? "/login?demo=1" : "/login"}>Sign in to an existing account</Link> : (
+          <Link to={demo ? "/register?demo=1" : "/register"}>Create an account</Link>
         )}
       </p>
     </section>
@@ -215,9 +218,9 @@ export function SignedInLayout() {
       <div className="account-bar">
         <div>
           <nav aria-label="Workspace navigation" className="account-nav">
-            <Link to="/app">Workspaces</Link>
-            <Link to="/app/sync">Sync Center</Link>
-            <Link to="/app/settings">Settings</Link>
+            <NavLink to="/app" end>Workspaces</NavLink>
+            <NavLink to="/app/sync">Sync Center</NavLink>
+            <NavLink to="/app/settings">Settings</NavLink>
           </nav>
           <p className="quiet">{offline ? "Local offline access" : user.email}</p>
         </div>

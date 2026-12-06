@@ -7,7 +7,7 @@ import { observeRateWindow } from "./browser-rate-window.mjs";
 const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? (existsSync(chrome) ? chrome : undefined);
 const browser = await chromium.launch({ executablePath, headless: true });
-const home = "http://127.0.0.1:18089";
+const home = `http://127.0.0.1:${Number(process.env.RELAYDESK_PORT ?? 18089)}`;
 const email = `resume-${randomUUID()}@example.invalid`;
 const password = randomUUID();
 const draft = "Offline checkout evidence 🛰 and retained edits";
@@ -99,6 +99,7 @@ try {
   await report(a);
   await a.getByText("Synced on this device · 0 pending changes", { exact: true }).waitFor();
   await b.goto(resume);
+  await capsule(b).getByText("Review saved work", { exact: true }).click();
   await capsule(b).getByText("No notes recorded", { exact: true }).waitFor();
   await capsule(b).getByText("collect", { exact: true }).waitFor();
 
@@ -141,12 +142,14 @@ try {
   assert.equal(await input(a, "Recommendation").inputValue(), "Use a bounded rollback");
   assert.match(await field(a, "calculator.raw.requests").textContent(), /Local pending change/);
   await a.goto(resume);
+  await capsule(a).getByText("Review saved work", { exact: true }).click();
   await capsule(a).getByText("Includes local changes", { exact: true }).waitFor();
   await capsule(a).getByText(action, { exact: true }).waitFor();
   await capsule(a).getByText("Incomplete or invalid inputs saved", { exact: true }).waitFor();
   await capsule(a).getByText(draft, { exact: true }).waitFor();
   await capsule(a).getByText("Checkout latency during fallback", { exact: true }).waitFor();
   await b.reload();
+  await capsule(b).getByText("Review saved work", { exact: true }).click();
   await capsule(b).getByText("No notes recorded", { exact: true }).waitFor();
   await capsule(b).getByText("collect", { exact: true }).waitFor();
   assert.equal(await capsule(b).getByText(action, { exact: true }).count(), 0);
@@ -178,6 +181,8 @@ try {
   assert.equal(manifest.lastMeaningfulAction, activity);
   assert.equal(manifest.lastMeaningfulActionSource.entityId, latest.entityId);
   assert.equal(manifest.lastMeaningfulActionSource.revision, latest.revision);
+  await capsule(b).getByText("Review saved work", { exact: true }).click();
+  await capsule(b).getByText("Technical details", { exact: true }).click();
   await capsule(b).getByText(draft, { exact: true }).waitFor();
   await capsule(b).getByText(action, { exact: true }).waitFor();
   await capsule(b).getByText("Checkout latency during fallback", { exact: true }).waitFor();

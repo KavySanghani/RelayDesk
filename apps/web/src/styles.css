@@ -306,3 +306,82 @@ h1 {
   background: #fef2f2;
   border-radius: 0.5rem;
 }
+
+/* The continuity surfaces share the same restrained, high-contrast palette. */
+:root {
+  --ink: #142923;
+  --muted: #4c5f58;
+  --line: #dce5df;
+  --primary: #175744;
+  --primary-hover: #103e31;
+  --soft: #e9f3ed;
+  color: var(--ink);
+  background: #f5f8f5;
+}
+.frame-wide { width: min(100% - 2.5rem, 69rem); }
+.site-header { border-color: var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: .55rem; color: var(--ink); }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: .48rem;
+  background: var(--primary);
+  color: white;
+  font-size: 1rem;
+}
+.main { padding-block: clamp(1.45rem, 4vw, 3.5rem); }
+.main a, .workspace-action summary { color: var(--primary); }
+.main .button { background: var(--primary); border-radius: .65rem; }
+.main .button:not(:disabled):not([aria-disabled="true"]):hover { background: var(--primary-hover); }
+.main .button-secondary { color: var(--primary); background: var(--soft); }
+.main .button-secondary:not(:disabled):not([aria-disabled="true"]):hover { background: #d7eae0; }
+:focus-visible { outline-color: #116d57; }
+.quiet { color: var(--muted); }
+.card { border-color: var(--line); box-shadow: 0 2px 5px #102e2110; }
+.action-row { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.home-main { padding-block-start: clamp(2.3rem, 8vw, 6.3rem); }
+.landing-hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: clamp(1.8rem, 6vw, 4.6rem); }
+.landing-copy { display: grid; gap: 1.15rem; }
+.landing-copy h1 { font-size: clamp(2.6rem, 5.4vw, 5.25rem); line-height: 1.01; letter-spacing: -.065em; font-weight: 720; }
+.landing-copy h1 em { font-weight: inherit; font-style: normal; color: var(--primary); }
+.landing-copy p { max-width: 44ch; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.19rem); line-height: 1.62; }
+.landing-demo { padding: .55rem .1rem; font-weight: 650; }
+.continuity-story {
+  padding: clamp(1.25rem, 4vw, 2.45rem);
+  background: #112d24;
+  color: #f3fff8;
+  border-radius: 1.35rem;
+  box-shadow: 0 20px 50px #14392c20;
+}
+.continuity-story h2 { font-size: clamp(1.2rem, 2.1vw, 1.55rem); font-weight: 650; letter-spacing: -.02em; }
+.continuity-story ol { display: grid; gap: .7rem; margin-top: 1.2rem; list-style: none; }
+.continuity-story li { display: grid; gap: .26rem; padding: .75rem .85rem .75rem 1.1rem; border-inline-start: 3px solid #8cd6ae; border-radius: .3rem .65rem .65rem .3rem; background: #ffffff0d; }
+.continuity-story li span { color: #c2ded0; font-size: .89rem; }
+.connection-details { margin-block-start: 1.2rem; color: var(--muted); font-size: .875rem; }
+.connection-details .readiness { margin-block-start: .5rem; }
+.dashboard { display: grid; gap: 1.15rem; }
+.dashboard-heading { padding: clamp(1rem, 4vw, 2rem); border: 1px solid #d9e8df; border-radius: 1.15rem; background: linear-gradient(125deg,#edf6ef,#fafcf9 85%); }
+.dashboard-heading h1 { margin: 0 0 .35rem; }
+.dashboard-heading .action-row { margin-top: 1.02rem; }
+.dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.dashboard-grid .workspace-create { margin-block-start: 0; }
+.dashboard-empty { background: #fff; }
+.dashboard-empty p { color: var(--muted); }
+.demo-page { max-width: 48rem; }
+.demo-page summary, .connection-details summary { padding-block: .52rem; cursor: pointer; font-weight: 635; }
+.demo-steps { margin: .65rem 0 0 1.35rem; display: grid; gap: .65rem; list-style: decimal; line-height: 1.55; }
+.demo-steps li::marker { color: var(--primary); font-weight: 720; }
+.account-nav { gap: .25rem; }
+.account-nav a { padding-inline: .7rem; text-decoration: none; border-radius: .55rem; font-weight: 620; }
+.account-nav [aria-current="page"], .account-nav a:hover { background: var(--soft); }
+.connection-chip { justify-self: start; display: inline-flex; align-items: center; gap: .45rem; padding: .28rem .7rem; border-radius: 12rem; background: #f6f0dc; color: #695018; font-size: .83rem; font-weight: 650; }
+.connection-chip[data-ready="true"] { background: var(--soft); color: var(--primary); }
+.connection-chip::before { content: ""; width: .42rem; height: .42rem; background: currentColor; border-radius: 50%; }
+.sync-line { font-weight: 590; }
+
+@media (max-width: 48rem) {
+  .landing-hero, .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .desktop-break { display: none; }
+}

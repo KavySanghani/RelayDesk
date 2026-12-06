@@ -76,13 +76,13 @@ export function ResumeCapsule({ projection: loaded, resume, snapshot, dataset, o
         <dl className="resume-status">
           <div><dt>Stage</dt><dd className="resume-stage">{workflow?.state.stage ?? "Unavailable"}</dd></div>
           <div><dt>Last recorded step</dt><dd>{event ? actions[event.kind] : "Unavailable"}
-            {event && <small>Source revision {event.source.revision}</small>}
           </dd></div>
           <div><dt>Sync on this device</dt><dd>{syncStatus(sync, {
             pending, needsAttention: snapshot?.needsAttentionCount ?? 0, offline, storageError: !stored, lastAcknowledged: lastAck,
-          })}<small>{lastAck === null ? "No change acknowledged on this device" : `Last ACK ${new Date(lastAck).toLocaleString()}`}</small></dd></div>
+          })}{lastAck !== null && <small>Last synced {new Date(lastAck).toLocaleString()}</small>}</dd></div>
         </dl>
       </div>
+      <details className="resume-saved"><summary>Review saved work</summary>
       <div className="resume-previews">
         <div><h3>Evidence</h3><p>{chart?.state.title ?? (operating?.selectedChartId ? "Saved chart unavailable" : "No chart selected")}</p>
           {operating && <small>{rangeFormat.formatRange(new Date(operating.filters.start), new Date(operating.filters.end))} UTC · {operating.filters.service === "all" ? "All services" : operating.filters.service}</small>}
@@ -97,14 +97,16 @@ export function ResumeCapsule({ projection: loaded, resume, snapshot, dataset, o
           <small>{receipt ? receiptLabel[receipt.status] : "Receipt status unavailable"}</small>
         </div>
       </div>
+      </details>
       {unavailable && <output className="resume-notice">Some saved state is unavailable. The Studio will open the compatible state it can recover.</output>}
-      <footer className="resume-footer">
+      <a className="resume-inspector-link" href="#recovery-inspector">See recovered fields</a>
+      <details className="resume-technical"><summary>Technical details</summary><div className="resume-footer">
+        {event && <span>Source revision {event.source.revision}</span>}
         {snapshot && <span>This device · {snapshot.manifest.sourceDeviceId.slice(0, 8)}</span>}
         {pending > 0 && <span>{pending} pending {pending === 1 ? "change" : "changes"} on this device</span>}
         {resume && <span>Server snapshot <time dateTime={resume.readAt}>{new Date(resume.readAt).toLocaleString()}</time></span>}
         <EnrichmentStatus workspaceId={projection.workspace.id} expected={expected} offline={offline} snapshot={resume?.readAt} />
-        <a href="#recovery-inspector">Recovery Inspector</a>
-      </footer>
+      </div></details>
     </section>
   );
 }

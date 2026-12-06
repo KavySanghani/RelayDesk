@@ -96,9 +96,9 @@ export function OfflineReadiness({ workspace, fence, offline, draftStorageError 
   return (
     <section className="card stack" aria-label="Offline readiness">
       <h2>Offline access</h2>
-      <output>{ready ? "Offline ready" : "Offline setup incomplete"}</output>
-      <p className="quiet">{status} · {pending} pending {pending === 1 ? "change" : "changes"}</p>
-      {lastAcknowledged && <p className="quiet">Last acknowledgement {new Date(lastAcknowledged).toLocaleString()}</p>}
+      <output className="connection-chip" data-ready={ready}>{ready ? "Offline ready" : "Offline setup incomplete"}</output>
+      <p className="quiet sync-line">{status} · {pending} pending {pending === 1 ? "change" : "changes"}</p>
+      {lastAcknowledged && <p className="quiet">Last synced {new Date(lastAcknowledged).toLocaleString()}</p>}
       <details>
         <summary>Readiness checks</summary>
         <ul>{checks.map(([ok, name]) => <li key={name}>{ok ? "Ready" : "Pending"} — {name}</li>)}</ul>

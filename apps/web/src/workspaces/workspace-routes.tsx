@@ -3,7 +3,7 @@ import {
 } from "@relaydesk/contracts";
 import { useRef, useState } from "react";
 import {
-  Form, Link, redirect, useActionData, useLoaderData, useNavigate, useNavigation, useOutletContext, useRevalidator,
+  Form, Link, redirect, useActionData, useLoaderData, useNavigate, useNavigation, useOutletContext, useRevalidator, useSearchParams,
   type ActionFunctionArgs, type LoaderFunctionArgs,
 } from "react-router";
 import { ApiRequestError, relayApi } from "../api/client";
@@ -20,6 +20,7 @@ import { RecoveryInspector } from "../recovery/RecoveryInspector";
 import { ResumeCapsule } from "../recovery/ResumeCapsule";
 import { useLocalRecovery } from "../recovery/recovery-model";
 import { ReviewerSharing } from "../reviewers/ReviewerSharing";
+import { DemoGuide, demoName, demoObjective } from "./DemoGuide";
 
 function workspaceId(params: LoaderFunctionArgs["params"]) {
   const result = uuidSchema.safeParse(params.workspaceId);
@@ -180,13 +181,40 @@ export function WorkspacesScreen() {
   const { offline } = active;
   const result = useActionData<typeof newWorkspaceAction>();
   const busy = useNavigation().state !== "idle";
+  const [search] = useSearchParams();
+  const isDemo = search.get("demo") === "1";
+  const latest = workspaces.find(({ status }) => status === "active");
+  const demo = workspaces.find(({ name, status }) => name === demoName && status === "active");
   if (!valid || active.ownerId !== ownerId || active.sessionInstance !== sessionInstance) {
     return <p>Reopen workspaces to verify the current session.</p>;
   }
 
   return (
-    <>
-      <h1>Workspaces</h1>
+    <div className="dashboard">
+      <header className="dashboard-heading">
+        <h1>Workspaces</h1>
+        <p className="quiet">Open an investigation to pick up where you left off.</p>
+        <div className="action-row">
+          {latest && <Link className="button" to={`/app/w/${latest.id}/resume`}>Resume Workspace</Link>}
+          {!offline && <a className={`button${latest ? " button-secondary" : ""}`} href="#new-workspace">New Workspace</a>}
+          <Link className="button button-secondary" to={offline ? "/demo" : "/app?demo=1#live-demo"}>Try Live Demo</Link>
+        </div>
+      </header>
+      {isDemo && !offline && <section className="card stack demo-page" id="live-demo">
+        <h2>Try the live recovery demo</h2>
+        <p>Explore a sample checkout incident in a real workspace saved to your account.</p>
+        {demo ? <Link className="button" to={`/app/w/${demo.id}/resume`}>Open demo workspace</Link> : !result?.intent && (
+          <Form method="post">
+            <input type="hidden" name="name" value={demoName} />
+            <input type="hidden" name="objective" value={demoObjective} />
+            <button className="button" disabled={busy} type="submit">Create demo workspace</button>
+          </Form>
+        )}
+        {result?.message && !result.intent && <p className="error-message" role="alert">{result.message}</p>}
+        <DemoGuide />
+      </section>}
+      <div className="dashboard-grid">
+      <div className="stack dashboard-list">
       {workspaces.length > 0 ? (
         <ul className="workspace-list card">
           {workspaces.map((workspace) => (
@@ -196,15 +224,16 @@ export function WorkspacesScreen() {
             </li>
           ))}
         </ul>
-      ) : <p className="empty-list">{offline ? "No workspaces are prepared on this device." : "You have no workspaces. Create one to start an investigation."}</p>}
+      ) : <section className="card stack dashboard-empty"><h2>No workspaces yet</h2><p>{offline ? "No workspaces are prepared on this device." : "Create a workspace or try the live demo to see how recovery works."}</p></section>}
       {!offline && shared.length > 0 && <section className="card stack workspace-create" aria-label="Shared with you">
         <h2>Shared with you</h2>
         <ul>{shared.map((item) => <li key={item.id}><Link to={`/review/${item.id}`}>{item.name}</Link> <WorkspaceStatus status={item.status} /></li>)}</ul>
         {nextSharedCursor && <Link to={`?sharedAfter=${nextSharedCursor}`}>More shared workspaces</Link>}
       </section>}
-      {offline ? <p className="quiet">Reconnect to create a workspace.</p> : <section className="card stack workspace-create">
+      </div>
+      {offline ? <p className="quiet">Reconnect to create a workspace.</p> : <section className="card stack workspace-create" id="new-workspace" tabIndex={-1}>
         <h2>New workspace</h2>
-        {result?.message && <p className="error-message" role="alert">{result.message}</p>}
+        {result?.message && (!isDemo || result.intent) && <p className="error-message" role="alert">{result.message}</p>}
         {result?.intent ? (
           <Form className="stack" method="post">
             <input name="mutationId" type="hidden" value={result.intent.mutationId} />
@@ -235,7 +264,8 @@ export function WorkspacesScreen() {
           </Form>
         )}
       </section>}
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -291,6 +321,7 @@ export function WorkspaceScreen() {
         })();
       }}>Continue</Link>
       </ResumeCapsule>
+      {workspace.name === demoName && <details className="card demo-page"><summary>Live demo walkthrough</summary><DemoGuide /></details>}
       {epochMismatch && <output className="resume-notice">The server generation changed. <Link to="/app/sync">Open Sync Center</Link> to recover before syncing again.</output>}
       {navigationError && <p className="error-message" role="alert">Resolve the local save problem before opening the Studio.</p>}
       <section className="card stack workspace-summary" aria-label="Workspace details" id="objective" tabIndex={-1}>

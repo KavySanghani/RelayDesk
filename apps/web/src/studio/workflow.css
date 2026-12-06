@@ -46,3 +46,13 @@
   margin-inline-start: 1.25rem;
   list-style: disc;
 }
+
+.workflow-intro { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .2rem .8rem; margin-bottom: .7rem; }
+.workflow-intro h2 { font-weight: 660; }
+.workflow-intro span { color: #4c5f58; font-size: .82rem; }
+.workflow-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.workflow-steps [aria-current="step"] { color: #175744; border-color: #b3d5c4; background: #e9f3ed; }
+.workflow-steps button:not(:disabled):hover { background: #eef6ef; }
+@media (max-width: 33rem) {
+  .workflow-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

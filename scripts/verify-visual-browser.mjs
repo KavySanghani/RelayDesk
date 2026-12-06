@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { chromium, expect, firefox, webkit } from "@playwright/test";
 import { observeRateWindow } from "./browser-rate-window.mjs";
 
-const home = "http://127.0.0.1:18089";
+const home = `http://127.0.0.1:${Number(process.env.RELAYDESK_PORT ?? 18089)}`;
 const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? (existsSync(chrome) ? chrome : undefined);
 const output = process.env.RELAYDESK_VISUAL_DIR
@@ -166,6 +166,20 @@ async function move(page, stage) {
   await expect(page.locator(`[data-workflow-stage="${stage.toLowerCase()}"][aria-current="step"]`)).toBeVisible();
 }
 
+async function keepServer(page, rate) {
+  await rate.wait();
+  await button(page, "Keep Server").click();
+  await button(page, "Confirm Keep Server").click();
+  const resolved = page.getByText("This conflict is resolved.", { exact: true });
+  const retry = button(page, "Retry saved resolution");
+  await expect(resolved.or(retry)).toBeVisible({ timeout: 20_000 });
+  if (await retry.isVisible()) {
+    await rate.wait();
+    await retry.click();
+  }
+  await expect(resolved).toBeVisible({ timeout: 20_000 });
+}
+
 const browser = await chromium.launch({ executablePath, headless: true });
 try {
   console.log(`Chromium ${browser.version()}`);
@@ -175,7 +189,7 @@ try {
   const page = await pageFor(mainContext);
   const response = await page.goto(home);
   assert.equal(response?.status(), 200);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Checkout reliability investigations");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pick up right where you left off.");
   await capture(page, "00-desktop-initial");
   const reducedMotion = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   record("Reduced motion preference in Chromium", reducedMotion, reducedMotion);
@@ -204,7 +218,7 @@ try {
   await expect(label(page, "Email")).toBeVisible();
   await capture(page, "02d-desktop-registration");
   await authenticate(page, "register", owner);
-  await expect(page.getByRole("heading", { name: "Workspaces" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Workspaces", level: 1, exact: true })).toBeVisible();
   await capture(page, "02a-desktop-workspaces");
   await label(page, "Name").fill(workspaceName);
   await label(page, "Objective").fill(objective);
@@ -332,19 +346,14 @@ try {
   await expect(page.getByText(localNote, { exact: true })).toBeVisible();
   await expect(page.getByText(serverNote, { exact: true }).first()).toBeVisible();
   await capture(page, "08-mobile-conflict-review", true);
-  await button(page, "Keep Server").click();
-  await button(page, "Confirm Keep Server").click();
-  await expect(page.getByText("This conflict is resolved.")).toBeVisible();
+  await keepServer(page, rate);
   await rate.navigate(page, `${home}/app/conflicts`, page.getByRole("heading", { name: "Conflicts", exact: true }));
   const operational = link(page, "Review operational conflict");
   if (await operational.isVisible()) {
     const detail = new URL(await operational.getAttribute("href"), home);
     await rate.navigate(page, detail, page.getByRole("heading", { name: "Review operational conflict", exact: true }));
     await capture(page, "08a-mobile-operational-conflict", true);
-    await rate.wait();
-    await button(page, "Keep Server").click();
-    await button(page, "Confirm Keep Server").click();
-    await expect(page.getByText("This conflict is resolved.")).toBeVisible();
+    await keepServer(page, rate);
   }
 
   await rate.navigate(page, studio, button(page, "Investigation notes"));
@@ -445,7 +454,7 @@ if (secondEngine) {
   try {
     const page = await alternate.newPage({ viewport: mobile });
     await page.goto(home);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Checkout reliability investigations");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pick up right where you left off.");
     await link(page, "Sign in").click();
     await expect(label(page, "Email")).toBeVisible();
     await fit(page, `${secondEngine.name()} mobile sign-in`);
