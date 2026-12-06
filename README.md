@@ -2,8 +2,7 @@
 
 <p align="center"><strong>Intelligent State Continuity Platform</strong></p>
 <p align="center"><em>Your work continues. Even when your connection doesn't.</em></p>
-<p align="center">Resume a checkout reliability investigation with its notes, chart settings, calculations, and unfinished decisions intact.</p>
-̌
+<p align="center">Resume a checkout reliability investigation with its notes, chart settings, calculations, and unfinished decisions intact.</p>̌
 <p align="center">
   <img alt="RelayDesk v3.1" src="https://img.shields.io/badge/release-v3.1-145844">
   <img alt="M24 final regression passed" src="https://img.shields.io/badge/M24-final%20regression%20passed-145844">
