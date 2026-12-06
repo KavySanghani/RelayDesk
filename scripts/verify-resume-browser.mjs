@@ -214,15 +214,14 @@ try {
   console.log("Verified independent-profile Resume Capsule, offline-only preview, converged DOM fields, UTF-16/readback reporting, durable report, and desktop/tablet/mobile fit.");
 
   await deviceB.route("**/api/v1/datasets/1", (route) => route.abort());
-  await b.goto(studio);
-  await b.getByText(/Dataset v1 is unavailable/).waitFor();
+  await rate.navigate(b, studio, b.getByText(/Dataset v1 is unavailable/));
   const withoutDataset = await report(b);
   assert.equal(withoutDataset["chart.filters.service"], "failed");
   assert.equal(withoutDataset["editor.body"], "exact");
   await deviceB.unroute("**/api/v1/datasets/1");
 
   const manifestPath = "**/api/v1/workspaces/*/resume";
-  await b.goto(resume);
+  await rate.navigate(b, resume, button(b, "Prepare offline"));
   await button(b, "Prepare offline").click();
   await b.getByText("Offline ready", { exact: true }).waitFor();
   await deviceB.route(manifestPath, async (route) => {
@@ -233,8 +232,8 @@ try {
     canonical.entities = canonical.entities.filter((row) => row.entityId !== manifest.selectedChartId);
     await route.fulfill({ response, json: body });
   });
-  await b.goto(studio);
-  await b.getByRole("alert").filter({ hasText: /Compatible sections/ }).waitFor();
+  const compatibleSections = b.getByRole("alert").filter({ hasText: /Compatible sections/ });
+  await rate.navigate(b, studio, compatibleSections);
   assert.equal((await report(b))["chart.style.title"], "failed");
   assert.equal(await input(b, "Request count").isEnabled(), false);
   await deviceB.unroute(manifestPath);
@@ -247,8 +246,7 @@ try {
     manifest.formulaVersion = null;
     await route.fulfill({ response, json: body });
   });
-  await b.goto(studio);
-  await b.getByRole("alert").filter({ hasText: /Compatible sections/ }).waitFor();
+  await rate.navigate(b, studio, compatibleSections);
   const partial = await report(b);
   assert.equal(partial["calculator.formulaVersion"], "failed");
   assert.equal(partial["editor.body"], "exact");
@@ -256,7 +254,7 @@ try {
   await deviceB.unroute(manifestPath);
   await deviceB.setOffline(true);
   await b.reload();
-  await b.getByRole("alert").filter({ hasText: /Compatible sections/ }).waitFor();
+  await compatibleSections.waitFor();
   assert.equal(await input(b, "Request count").count(), 0);
   assert.equal((await report(b))["calculator.formulaVersion"], "failed");
   await deviceB.setOffline(false);

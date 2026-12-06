@@ -1,6 +1,10 @@
 # RelayDesk v3.1
 
-RelayDesk preserves the working state of a checkout reliability investigation across reloads, disconnections, and device changes. It distinguishes local durability, pending work, server acknowledgement, and conflicts.
+RelayDesk helps you resume a checkout reliability investigation after closing a tab, losing your connection, or switching devices. It preserves chart settings, calculations, notes, unfinished decisions and workflow progress. The workspace shows when changes are saved on this device and when they are available elsewhere.
+
+[Open the live demo](https://app.relaydesk-demo.dynv6.net/demo) · [Follow the recovery walkthrough](docs/operations/demo.md)
+
+Create a synthetic account, choose **Create demo workspace**, and open the Studio. Use synthetic content only.
 
 ## Local workspace
 
@@ -26,6 +30,14 @@ pnpm test:python
 For a separate Vite development server, run `pnpm --filter @relaydesk/web dev` and open `http://127.0.0.1:5173`. The proxy targets the API loopback port 3000. A standalone API started with `pnpm --filter @relaydesk/api start` requires `DATABASE_URL` for a migrated PostgreSQL instance. Compose handles private service startup and migration order.
 
 See the [local Compose runbook](docs/operations/local.md) for startup, health and isolated Docker verification.
+
+## How recovery works
+
+- React and IndexedDB keep the workspace and queued edits on the active device. Prepare offline access first, and wait for the local save indicator before closing a tab.
+- The Node API is the shared writer. It commits independently revisioned PostgreSQL JSONB documents, change records and acknowledgement receipts together. Redis and the private FastAPI service provide optional acceleration and computation.
+- A second device can restore only work the server has received. The Recovery Inspector compares the requested state against the fields restored on that device. When changes overlap, RelayDesk preserves both copies for review.
+
+[API, JSONB and synchronization design](docs/architecture/database.md) · [Production operations and recovery](docs/operations/cloud.md) · [Release notes and submission checklist](docs/operations/release-notes.md)
 
 ## Development provenance
 

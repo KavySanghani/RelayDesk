@@ -76,6 +76,7 @@ async function focus(target, name) {
 }
 
 async function activate(target, name, key = "Enter", beforeActivation) {
+  await expect(target).toBeEnabled({ timeout: 75_000 });
   await target.focus();
   await target.press("Shift+Tab");
   await target.page().keyboard.press("Tab");
@@ -84,7 +85,7 @@ async function activate(target, name, key = "Enter", beforeActivation) {
   await beforeActivation?.();
   await expect(target).toBeEnabled({ timeout: 75_000 });
   await expect(target).toBeFocused();
-  await target.press(key);
+  await target.page().keyboard.press(key);
 }
 
 async function fit(page, name) {
@@ -380,9 +381,21 @@ try {
     if (request.method() === "POST" && request.url().endsWith("/submit")) submissionRequests += 1;
   });
   const readyForReview = async () => {
+    await rate.wait();
     await synced(page);
+    // Moving focus can queue a navigation edit. Wait through the capture window
+    // before pressing Enter so the test reviews a fully acknowledged revision.
+    let readySince = 0;
+    await expect.poll(async () => {
+      if (!await submit.isEnabled()) {
+        readySince = 0;
+        return false;
+      }
+      if (!readySince) readySince = Date.now();
+      return Date.now() - readySince >= 500;
+    }, { timeout: 75_000, intervals: [100] }).toBe(true);
     await expect(region(page, "Report submission").getByText("The reviewed draft is ready to submit.", { exact: true }))
-      .toBeVisible({ timeout: 75_000 });
+      .toBeVisible();
   };
   await activate(submit, "Review submission", "Enter", readyForReview);
   await expect(button(page, "Confirm submission")).toBeVisible();

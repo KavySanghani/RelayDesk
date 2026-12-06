@@ -227,6 +227,62 @@ async function rateLimitedReadback(a, b, deviceA, deviceB, workspaceId) {
   }
 }
 
+async function verifySessionIsolation(b, deviceB, workspaceId, rateB) {
+  const blockedDraft = "Keep this after the session is rejected";
+  await rateB.wait();
+  await synchronized(b);
+  const oldDatabase = await b.evaluate(async () => (await indexedDB.databases()).find(({ name }) => name?.startsWith("relaydesk-owner-"))?.name);
+  const previousSession = await b.evaluate(async () => {
+    for (let attempt = 0; ; attempt += 1) {
+      const response = await fetch("/api/v1/auth/me", { cache: "no-store" });
+      const retryAfter = Number(response.headers.get("retry-after"));
+      if (response.status === 429 && attempt < 2 && retryAfter > 0 && retryAfter <= 60) {
+        await new Promise((resolve) => setTimeout(resolve, Math.ceil(retryAfter * 1000) + 100));
+        continue;
+      }
+      if (!response.ok) throw new Error(`Expected current session, received HTTP ${response.status}`);
+      const { data } = await response.json();
+      return { ownerId: data.user.id, sessionInstance: data.sessionInstance };
+    }
+  });
+  await rateB.wait();
+  let denied = 0;
+  const denial = b.waitForResponse(
+    (response) => response.url().endsWith("/api/v1/sync/push") && response.status() === 401,
+    { timeout: 75_000 },
+  );
+  await deviceB.route(pushPath, async (route) => {
+    const { mutations } = route.request().postDataJSON();
+    if (!mutations.some((mutation) => mutation.payload.body === blockedDraft)) {
+      await route.continue();
+      return;
+    }
+    denied += 1;
+    await route.fulfill({ status: 401, json: { error: { code: "AUTH_REQUIRED", message: "Session expired.", requestId: "controlled-expiry" } } });
+  });
+  await edit(b, blockedDraft);
+  await denial;
+  assert.ok((await queue(b, workspaceId, oldDatabase)).some((row) => row.status === "sealed" && row.mutation.payload.body === blockedDraft));
+  await authenticate(b, "register", { email: `other-${randomUUID()}@example.invalid`, password: randomUUID() });
+  const wrongScope = await b.evaluate(async ({ ownerId, sessionInstance }) =>
+    Promise.all(["me", "csrf"].map(async (endpoint) => {
+      const response = await fetch(`/api/v1/auth/${endpoint}`, {
+        headers: { "x-relaydesk-expected-owner": ownerId, "x-relaydesk-expected-session": sessionInstance },
+      });
+      return response.status;
+    })), previousSession);
+  assert.deepEqual(wrongScope, [403, 403]);
+  const nextOwnerPulled = b.waitForResponse(
+    (response) => response.url().includes("/api/v1/sync/pull") && response.ok(),
+    { timeout: 75_000 },
+  );
+  await nextOwnerPulled;
+  assert.equal(denied, 1);
+  assert.ok((await queue(b, workspaceId, oldDatabase)).some((row) => row.mutation.payload.body === blockedDraft));
+  await deviceB.unroute(pushPath);
+  console.log("Verified 401 preserves the exact sealed work and account switch prevents cross-account upload.");
+}
+
 async function verify() {
   const deviceA = await profile();
   const deviceB = await profile();
@@ -249,6 +305,11 @@ async function verify() {
   await b.getByRole("button", { name: "Prepare offline" }).click();
   await b.getByText("Offline ready", { exact: true }).waitFor();
   await showsNote(b, baseline);
+  if (process.argv.includes("--session-isolation")) {
+    await deviceA.close();
+    await verifySessionIsolation(b, deviceB, workspaceId, rateB);
+    return;
+  }
   if (process.argv.includes("--rate-limited-readback")) {
     await rateLimitedReadback(a, b, deviceA, deviceB, workspaceId);
     return;
@@ -440,20 +501,39 @@ async function verify() {
     if (!(await confirm.isVisible())) await summary.click();
     for (let attempt = 0; attempt < 2; attempt += 1) {
       await Promise.all([rateA.wait(), rateB.wait()]);
-      const reply = b.waitForResponse((response) => {
+      let refreshThrottled = false;
+      const observeRefresh = (response) => {
+        if (response.status() !== 429 || response.request().method() !== "GET") return;
         const path = new URL(response.url()).pathname;
-        return (response.request().method() === "POST" && path === `/api/v1/workspaces/${workspaceId}/${operation.toLowerCase()}`)
-          || (response.status() === 429 && path === "/api/v1/auth/csrf");
-      });
-      await confirm.click();
-      const response = await reply;
-      if (response.status() === 429 && attempt === 0) {
-        await b.getByRole("alert").filter({ hasText: /workspace could not be updated/ }).waitFor();
-        continue;
+        refreshThrottled ||= path === "/api/v1/auth/me" || path === `/api/v1/workspaces/${workspaceId}` ||
+          path === `/api/v1/workspaces/${workspaceId}/resume`;
+      };
+      b.on("response", observeRefresh);
+      try {
+        const reply = b.waitForResponse((response) => {
+          const path = new URL(response.url()).pathname;
+          return (response.request().method() === "POST" && path === `/api/v1/workspaces/${workspaceId}/${operation.toLowerCase()}`)
+            || (response.status() === 429 && path === "/api/v1/auth/csrf");
+        });
+        await confirm.click();
+        const response = await reply;
+        if (response.status() === 429 && attempt === 0) {
+          await b.getByRole("alert").filter({ hasText: /workspace could not be updated/ }).waitFor();
+          continue;
+        }
+        assert.equal(response.status(), 200, `${operation} must succeed on the server`);
+        const status = b.locator(`[data-status="${expectedStatus}"]`);
+        try {
+          await status.waitFor();
+        } catch (error) {
+          if (!refreshThrottled) throw error;
+          // The server already committed the action. Retry only the throttled read.
+          await rateB.navigate(b, workspace, status);
+        }
+        return;
+      } finally {
+        b.off("response", observeRefresh);
       }
-      assert.equal(response.status(), 200, `${operation} must succeed on the server`);
-      await b.locator(`[data-status="${expectedStatus}"]`).waitFor();
-      return;
     }
   }
   await confirmWorkspaceStatus("Archive", "archived");
@@ -618,43 +698,7 @@ async function verify() {
     console.log("Verified an archived conflict exposes its local copy without offering mutation or resurrecting the workspace.");
   }
 
-  const blockedDraft = "Keep this after the session is rejected";
-  await Promise.all([rateA.wait(), rateB.wait()]);
-  await b.bringToFront();
-  const oldDatabase = await b.evaluate(async () => (await indexedDB.databases()).find(({ name }) => name?.startsWith("relaydesk-owner-"))?.name);
-  const previousSession = await b.evaluate(async () => {
-    const { data } = await (await fetch("/api/v1/auth/me", { cache: "no-store" })).json();
-    return { ownerId: data.user.id, sessionInstance: data.sessionInstance };
-  });
-  let denied = 0;
-  const denial = b.waitForResponse((response) => response.url().endsWith("/api/v1/sync/push") && response.status() === 401);
-  await deviceB.route(pushPath, async (route) => {
-    const { mutations } = route.request().postDataJSON();
-    if (!mutations.some((mutation) => mutation.payload.body === blockedDraft)) {
-      await route.continue();
-      return;
-    }
-    denied += 1;
-    await route.fulfill({ status: 401, json: { error: { code: "AUTH_REQUIRED", message: "Session expired.", requestId: "controlled-expiry" } } });
-  });
-  await edit(b, blockedDraft);
-  await denial;
-  assert.ok((await queue(b, workspaceId, oldDatabase)).some((row) => row.status === "sealed" && row.mutation.payload.body === blockedDraft));
-  await authenticate(b, "register", { email: `other-${randomUUID()}@example.invalid`, password: randomUUID() });
-  const wrongScope = await b.evaluate(async ({ ownerId, sessionInstance }) =>
-    Promise.all(["me", "csrf"].map(async (endpoint) => {
-      const response = await fetch(`/api/v1/auth/${endpoint}`, {
-        headers: { "x-relaydesk-expected-owner": ownerId, "x-relaydesk-expected-session": sessionInstance },
-      });
-      return response.status;
-    })), previousSession);
-  assert.deepEqual(wrongScope, [403, 403]);
-  const nextOwnerPulled = b.waitForResponse((response) => response.url().includes("/api/v1/sync/pull") && response.ok());
-  await nextOwnerPulled;
-  assert.equal(denied, 1);
-  assert.ok((await queue(b, workspaceId, oldDatabase)).some((row) => row.mutation.payload.body === blockedDraft));
-  await deviceB.unroute(pushPath);
-  console.log("Verified 401 preserves the exact sealed work and account switch prevents cross-account upload.");
+  await verifySessionIsolation(b, deviceB, workspaceId, rateB);
 }
 
 try {

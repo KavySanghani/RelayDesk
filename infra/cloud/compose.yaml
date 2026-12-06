@@ -1,0 +1,137 @@
+name: relaydesk-production
+
+x-runtime: &runtime
+  platform: linux/amd64
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "5m"
+      max-file: "2"
+
+services:
+  ingress:
+    <<: *runtime
+    image: relaydesk-production-ingress:${DEPLOY_REVISION:?Set DEPLOY_REVISION}
+    build:
+      context: ../..
+      dockerfile: infra/docker/javascript.Dockerfile
+      target: ingress
+    ports:
+      - "${EC2_PRIVATE_IP:?Set EC2_PRIVATE_IP}:8080:8080"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./proxy.conf:/etc/nginx/api-proxy.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    networks:
+      edge: {}
+      api:
+        ipv4_address: 10.87.246.10
+
+  api:
+    <<: *runtime
+    image: relaydesk-production-api:${DEPLOY_REVISION:?Set DEPLOY_REVISION}
+    build:
+      context: ../..
+      dockerfile: infra/docker/javascript.Dockerfile
+      target: api
+    init: true
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      DATABASE_URL: ${PRODUCTION_DATABASE_URL:?Set PRODUCTION_DATABASE_URL}
+      AUTH_ORIGIN: https://app.relaydesk-demo.dynv6.net
+      ALLOW_INSECURE_LOOPBACK: "false"
+      AUTH_CSRF_SECRET: ${AUTH_CSRF_SECRET:?Set AUTH_CSRF_SECRET}
+      SYNC_SIGNING_SECRET: ${SYNC_SIGNING_SECRET:?Set SYNC_SIGNING_SECRET}
+      TRUSTED_INGRESS_IP: 10.87.246.10
+      REDIS_URL: redis://redis:6379
+      REDIS_NAMESPACE: relaydesk:production
+      INTELLIGENCE_URL: http://intelligence:8000
+      INTELLIGENCE_SHARED_SECRET: ${INTELLIGENCE_SHARED_SECRET:?Set INTELLIGENCE_SHARED_SECRET}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "--eval", "fetch('http://127.0.0.1:3000/api/v1/health/ready',{signal:AbortSignal.timeout(2000)}).then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    networks: [api, data]
+
+  migrate:
+    platform: linux/amd64
+    image: relaydesk-production-api:${DEPLOY_REVISION:?Set DEPLOY_REVISION}
+    pull_policy: never
+    command: ["node", "apps/api/dist/db/migrate-cli.js"]
+    environment:
+      DATABASE_URL: ${PRODUCTION_DATABASE_URL:?Set PRODUCTION_DATABASE_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [data]
+
+  postgres:
+    <<: *runtime
+    image: postgres:17.6-bookworm
+    environment:
+      POSTGRES_USER: relaydesk
+      POSTGRES_DB: relaydesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "relaydesk", "-d", "relaydesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [data]
+
+  redis:
+    <<: *runtime
+    image: redis:7.4.5-bookworm
+    user: redis
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    tmpfs: [/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    networks: [data]
+
+  intelligence:
+    <<: *runtime
+    image: relaydesk-production-intelligence:${DEPLOY_REVISION:?Set DEPLOY_REVISION}
+    build:
+      context: ../..
+      dockerfile: infra/docker/intelligence.Dockerfile
+    init: true
+    environment:
+      INTELLIGENCE_SHARED_SECRET: ${INTELLIGENCE_SHARED_SECRET:?Set INTELLIGENCE_SHARED_SECRET}
+    healthcheck:
+      test: ["CMD", "/opt/venv/bin/python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    networks: [data]
+
+volumes:
+  postgres-data:
+
+networks:
+  edge:
+  api:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.87.246.0/24
+  data:
+    internal: true

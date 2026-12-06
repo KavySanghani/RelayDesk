@@ -1,0 +1,15 @@
+# Guided recovery demo
+
+Use two regular browser profiles so each has its own IndexedDB and service worker. Use the same synthetic owner account in both. Keep any real checkout data, credentials and personal information out of the demo. [Open the live walkthrough](https://app.relaydesk-demo.dynv6.net/demo)
+
+1. Create an account with a synthetic email and a unique password of at least 12 characters. Choose **Create demo workspace**, open **Live demo walkthrough**, then select **Continue**.
+2. In **Evidence charts**, select **P95 latency**. Change its title and a filter. Try a calculation and start a decision without submitting it. Wait for **Synced on this device** so both profiles have a baseline to compare.
+3. Select **Prepare offline** and wait for **Offline ready**. In the first profile, open DevTools, choose **Network**, and set the connection to **Offline**. Edit **Investigation notes** and wait for **Draft saved locally**. Refresh while still offline and confirm the exact text returns.
+4. In the second profile, sign in and open the demo workspace. The server still has the earlier version. Reconnect the first profile, wait for zero pending changes, then reopen the workspace in the second profile. Use the **Resume Capsule**, continue into the Studio, and expand **Field readback** in the **Recovery Inspector**. Compare the chart and note values with the ones you entered.
+5. To demonstrate a conflict, keep both profiles at the same acknowledged version, take the first profile offline, and edit the same note in both. Wait until the second profile has synced before reconnecting the first. Open **Sync Center**, inspect the two copies, choose **Keep Server**, **Use Mine**, or **Manual merge**, and confirm that both profiles converge.
+6. To demonstrate submission, resolve outstanding changes, complete the workflow, explicitly confirm the report, and then open the submitted report. The reproducible lost-response check runs locally. It verifies the action receipt and single report even when the browser misses the submission response. [Local acceptance commands](local.md)
+7. To demonstrate reviewer access, create a second synthetic account in a fresh profile. Grant it reviewer access to this workspace, check the read-only view while online, then revoke access and reload as the reviewer.
+
+Offline preparation is per browser profile and account. It requires a recent online verification, and the browser can evict the local cache. A draft saved only on one device cannot appear on another until synchronization completes.
+
+For the submission video, aim for four minutes. Spend the first 30 seconds explaining who loses investigation state and why, about two minutes showing steps 1–4 with both profiles visible, one minute on conflict review and the immutable report, and the final 30 seconds on the architecture and limits. Use the synthetic workspace throughout. A recording shows the behavior captured during that run. [Official submission form and video limit](https://snh.hiringspectov.com/submission/)
