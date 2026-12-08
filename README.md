@@ -58,7 +58,19 @@ Open RelayDesk over HTTPS and choose **Try live demo**. Use a synthetic account 
 
 The second profile can see only the earlier committed state while the originating device is offline. The offline edits become available there after the originating device reconnects and the server acknowledges them. [Full walkthrough, including conflict review and reviewer access](docs/operations/demo.md)
 
-**Presentation and recorded demo.** The presentation and video links will be added after those materials are completed.
+## Project Demonstration & Presentation
+
+| Resource | Access |
+|---|---|
+| Live Application | [Launch RelayDesk](https://app.relaydesk-demo.dynv6.net/) |
+| Demo Video | [Watch the demonstration](https://drive.google.com/file/d/1icFzHfwCX136n02tKqjLimbf4lirfb8O/view?usp=sharing) |
+| Project Presentation (PDF) | [View PDF](https://drive.google.com/file/d/1YveU8Z-8qMyHNmGSMbidCgsdgx-ND3Xo/view?usp=sharing) |
+| Project Presentation (PPTX) | [View PowerPoint](https://docs.google.com/presentation/d/1uF46H2MdZ_GK0t9A-FZ-avhzYNMLLQKd/edit?usp=sharing) |
+| Source Code | [GitHub Repository](https://github.com/KavySanghani/RelayDesk) |
+
+The demonstration showcases offline editing, recovery after a browser refresh,
+cross-device synchronization, conflict resolution and verified state restoration
+using a synthetic checkout incident.
 
 ## Screenshots
 
